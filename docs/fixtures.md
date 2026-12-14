@@ -14,3 +14,5 @@ The test suite covers disabled-by-default activation, role isolation, out-of-sco
 Currently there is one synthetic adapter and one object namespace. The fixture transport does not send to Discord, acknowledge posted replies, or record their Discord message IDs. Consequently, replies to a prior Bot message are not yet fully wired through the Worker; the fixture can continue an active explicit route, and the pure routing tests cover reply resolution separately. No direct provider session or 24/7 Gateway connection is claimed.
 
 The pure Gateway reducer is tested separately for heartbeat/ACK, reconnect, checkpoint and fail-closed validation. It is not connected to a real socket host in this slice. Resume URL validation intentionally supports only the canonical Gateway hostname until an authorized live spike verifies any other legitimate shapes.
+
+A separate REST sender is tested with an injected fetch. It targets the persisted origin, disables mention expansion, and never automatically re-sends an ambiguous result. It still needs a live transport host and durable reconciliation before use with Discord.

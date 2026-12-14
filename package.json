@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test tests/router.test.ts tests/gateway.test.ts",
+    "test": "node --test tests/router.test.ts tests/gateway.test.ts tests/discord-rest.test.ts",
     "test:worker": "npm run build:dry && node --test tests/worker.test.mjs",
     "build:dry": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "dev": "wrangler dev"
