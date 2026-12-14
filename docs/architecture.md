@@ -15,7 +15,7 @@ An outbound WebSocket does not get Durable Object WebSocket hibernation. Check r
 
 ## Provider capabilities, not promises
 - **Fake adapter**: first and mandatory; deterministic multistep responses and fixture-based failures.
-- **Muse**: first live adapter candidate. A side-chat notification mechanism demonstrates possible ingress, not a functioning conversation. Verify two things independently: repeated submissions target the same intended side-chat session; the agent reliably returns a correlated reply through a narrowly scoped authenticated callback or MCP tool. Do not automate an unofficial account login in the repository.
+- **Muse**: first candidate, but a supported way to submit a conversation turn and receive a correlated answer must be verified. The product must not depend on a side-chat notification or require participants to open another app. A notification integration is not an adapter. Do not automate an unofficial account login in the repository.
 - **Other agents, including existing ChatGPT Dots**: define an adapter boundary but ship no claim of inbound connectivity until a supported, authenticated path to the same agent is verified. A lookalike with a different model or memory does not count.
 
 ## Delivery ambiguity and privacy

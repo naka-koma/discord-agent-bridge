@@ -12,4 +12,4 @@ Implement an executable Cloudflare Workers prototype with a SQLite Durable Objec
 
 ## Separate next gates
 - Workers Gateway spike against a fake server, then an authorized test Discord application. Validate heartbeat, resume, reconnection, process eviction, rate limiting, duplicate replay, and cost. Start with mentions before requesting privileged message content. No live deployment until the budget and kill switch are reviewed. No fallback host without discussion.
-- One complete Muse exchange with an intentionally chosen side chat: message A, a contextual follow-up B, two correlated Discord replies, no duplicate response. Replay a callback and verify it is ignored. No existing Slack configuration changes.
+- One complete exchange using a verified direct conversation adapter: message A, a contextual follow-up B, two correlated Discord replies, no duplicate response. The person stays in Discord and no side-chat notification bridge is required. Replay a callback and verify it is ignored. If no supported direct provider entry point exists, report it as blocked instead of routing through a side chat.
