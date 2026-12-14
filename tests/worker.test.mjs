@@ -131,3 +131,45 @@ test('Ambiguous expired dispatch is terminal and never gets re-issued', async (t
   assert.equal(late.payload.state, 'unknown')
   assert.deepEqual((await request(mf, '/v1/replies', roleKeys.TRANSPORT_TOKEN)).payload.replies, [])
 })
+
+test('Bounded pilot uses the actual Workers socket host and replies to an allowed mention', async (t) => {
+  const operator = 'o'.repeat(40);
+  const simulated = "\nlet posts = 0;\nexport default {\n  async fetch(req) {\n    const url = new URL(req.url);\n    if (url.hostname === \"discord.com\" && url.pathname === \"/api/v10/users/@me\") {\n      return Response.json({ id: \"100\", bot: true });\n    }\n    if (url.hostname === \"gateway.discord.gg\" && req.headers.get(\"upgrade\")?.toLowerCase() === \"websocket\") {\n      const { 0: client, 1: server } = new WebSocketPair();\n      server.accept();\n      const send = (op, d, s, t) => server.send(JSON.stringify({ op, d, s, t }));\n      server.addEventListener(\"message\", ({ data }) => {\n        const frame = JSON.parse(data);\n        if (frame.op === 1) send(11, null);\n        if (frame.op !== 2) return;\n        if (frame.d.intents !== 513) { server.close(4014); return; }\n        send(0, { session_id: \"session-test\", resume_gateway_url: \"wss://gateway.discord.gg/\" }, 1, \"READY\");\n        const base = { id: \"200\", type: 0, guild_id: \"300\", channel_id: \"400\", author: { id: \"500\" },\n          content: \"<@100> bridge smoke test\", mentions: [{ id: \"100\" }] };\n        send(0, { ...base, channel_id: \"999\" }, 2, \"MESSAGE_CREATE\");\n        send(0, { ...base, author: { id: \"501\" } }, 3, \"MESSAGE_CREATE\");\n        send(0, base, 4, \"MESSAGE_CREATE\");\n        send(0, base, 4, \"MESSAGE_CREATE\");\n      });\n      send(10, { heartbeat_interval: 1000 });\n      return new Response(null, { status: 101, webSocket: client });\n    }\n    if (url.hostname === \"discord.com\" && url.pathname === \"/api/v10/channels/400/messages\" && req.method === \"POST\") {\n      const data = await req.json();\n      if (++posts !== 1 || data.content !== \"Bridge smoke test: message received.\" ||\n          data.message_reference?.message_id !== \"200\" || data.allowed_mentions?.parse?.length !== 0) {\n        return new Response(null, { status: 400 });\n      }\n      return Response.json({ id: \"600\", channel_id: \"400\", message_reference: { message_id: \"200\" } });\n    }\n    return new Response(null, { status: 404 });\n  },\n};\n";
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    workers: [
+      {
+        name: 'bridge',
+        modules: true,
+        scriptPath: resolve('.wrangler/dry-run/index.js'),
+        compatibilityDate: '2026-11-19',
+        durableObjects: {
+          CONVERSATION: { className: 'ConversationDO', useSQLite: true },
+          DISCORD_PILOT: { className: 'DiscordPilotDO', useSQLite: true },
+        },
+        outboundService: 'simulated-discord',
+        bindings: {
+          PILOT_ENABLED: 'enabled', PILOT_OPERATOR_TOKEN: operator,
+          PILOT_GUILD_ID: '300', PILOT_CHANNEL_ID: '400', PILOT_USER_ID: '500', PILOT_BOT_ID: '100',
+          DISCORD_BOT_TOKEN: 'd'.repeat(40), ADAPTER_AGENT_ID: 'agent-example',
+          ROUTER_POLICY: JSON.stringify({ knownAgentIds: ['agent-example'], guilds: {
+            '300': { '400': { allowedUserIds: ['500'], allowedAgentIds: ['agent-example'] } },
+          } }),
+        },
+        cf: false,
+      },
+      { name: 'simulated-discord', modules: true, script: simulated,
+        compatibilityDate: '2026-11-19', cf: false },
+    ],
+  }));
+  t.after(() => mf.dispose());
+  assert.equal((await request(mf, '/v1/pilot/start', 'bad', {})).code, 401);
+  const started = await request(mf, '/v1/pilot/start', operator, {});
+  assert.equal(started.code, 202, JSON.stringify(started.payload));
+  let status;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    status = (await request(mf, '/v1/pilot/status', operator)).payload;
+    if (status.status === 'sent' || status.active === false) break;
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 100));
+  }
+  assert.deepEqual(status, { status: 'sent', active: false });
+});

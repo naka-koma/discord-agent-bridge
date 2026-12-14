@@ -7,10 +7,28 @@
   "preview_urls": false,
   "durable_objects": {
     "bindings": [
-      { "name": "CONVERSATION", "class_name": "ConversationDO" }
+      {
+        "name": "CONVERSATION",
+        "class_name": "ConversationDO"
+      },
+      {
+        "name": "DISCORD_PILOT",
+        "class_name": "DiscordPilotDO"
+      }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["ConversationDO"] }
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ConversationDO"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "DiscordPilotDO"
+      ]
+    }
   ]
 }

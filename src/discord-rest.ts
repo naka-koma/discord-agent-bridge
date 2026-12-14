@@ -186,7 +186,7 @@ export async function sendReply(
   try {
     const request = config.fetch(url, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
       headers: {
         Authorization: "Bot " + config.token,

@@ -308,6 +308,18 @@ export class ConversationDO extends DurableObject<Env> {
     return result;
   }
 
+  /** Narrow internal RPC for an accepted and completed pilot job. Not an HTTP endpoint. */
+  async replyForJob(jobId: number): Promise<Result> {
+    if (!Number.isSafeInteger(jobId) || jobId < 1) return bad();
+    const sql = "SELECT r.content, j.agent_id, j.guild_id, j.channel_id, j.thread_id, j.message_id " +
+      "FROM replies r JOIN jobs j ON j.seq = r.job_seq WHERE r.job_seq = ? AND r.created_at > ?";
+    const row = this.sql.exec<Row>(sql, jobId, Date.now() - REPLY_TTL_MS).toArray()[0];
+    return row ? res(200, { reply: {
+      jobId, agentId: row.agent_id, guildId: row.guild_id, channelId: row.thread_id ?? row.channel_id,
+      replyToMessageId: row.message_id, content: row.content,
+    } }) : res(404, { error: "not-found" });
+  }
+
   /** Read-only view for the fixture transport. Origin comes only from the stored job. */
   async replies(afterRaw: unknown, limitRaw: unknown): Promise<Result> {
     const after = afterRaw === undefined ? 0 : afterRaw;

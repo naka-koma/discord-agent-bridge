@@ -1,8 +1,10 @@
 // Fixture-only Worker entry. Every endpoint is off unless BRIDGE_FIXTURES=enabled and
 // three distinct, well-formed role tokens are configured. No outbound requests.
 import { loadConfig, type Env, type Result } from "./conversation";
+import { pilotConfig, type PilotEnv } from "./discord-pilot.ts";
 
 export { ConversationDO } from "./conversation";
+export { DiscordPilotDO } from "./discord-pilot.ts";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const TOKEN_FORMAT = /^[\x21-\x7E]{32,256}$/;
@@ -77,10 +79,28 @@ async function readJson(request: Request): Promise<{ value: unknown } | undefine
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: PilotEnv): Promise<Response> {
     try {
-      if (env.BRIDGE_FIXTURES !== "enabled") return json(404, { error: "not-found" });
       const url = new URL(request.url);
+      if (url.pathname.startsWith("/v1/pilot/")) {
+        if (env.PILOT_ENABLED !== "enabled") return json(404, { error: "not-found" });
+        const action = url.pathname.substring("/v1/pilot/".length);
+        if (action !== "start" && action !== "stop" && action !== "status") return json(404, { error: "not-found" });
+        const token = env.PILOT_OPERATOR_TOKEN;
+        if (typeof token !== "string" || !TOKEN_FORMAT.test(token) ||
+          [env.DISCORD_BOT_TOKEN, env.INGEST_TOKEN, env.ADAPTER_TOKEN, env.TRANSPORT_TOKEN].includes(token)) {
+          return json(503, { error: "pilot-not-configured" });
+        }
+        if (!(await tokenMatches(request.headers.get("authorization"), token))) return json(401, { error: "unauthorized" });
+        const method = action === "status" ? "GET" : "POST";
+        if (request.method !== method) return json(405, { error: "method-not-allowed" }, { allow: method });
+        if (action === "start" && !pilotConfig(env)) return json(503, { error: "pilot-not-configured" });
+        const pilot = env.DISCORD_PILOT.get(env.DISCORD_PILOT.idFromName("bounded-smoke"));
+        if (action === "start") return send(await pilot.start());
+        if (action === "stop") return send(await pilot.stop());
+        return send(await pilot.status());
+      }
+      if (env.BRIDGE_FIXTURES !== "enabled") return json(404, { error: "not-found" });
       const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : undefined;
       if (!route) return json(404, { error: "not-found" });
       if (request.method !== route.method) {
@@ -122,4 +142,4 @@ export default {
       return json(500, { error: "internal" });
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<PilotEnv>;

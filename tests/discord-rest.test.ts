@@ -44,7 +44,7 @@ describe("sendReply", () => {
     const { url, init } = calls[0]!;
     assert.equal(url, "https://discord.com/api/v10/channels/123/messages");
     assert.equal(init.method, "POST");
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.deepEqual(Object.keys(init.headers as object).sort(), ["Authorization", "Content-Type"]);
     assert.equal((init.headers as Record<string, string>).Authorization, `Bot ${TOKEN}`);
     assert.deepEqual(JSON.parse(init.body as string), {

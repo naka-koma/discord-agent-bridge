@@ -19,4 +19,4 @@ The Worker test builds using Wrangler's dry-run mode, then exercises the artifac
 
 The fixture endpoints are disabled unless explicitly enabled with valid, separate role credentials and an allowlist. Do not enable them on a public deployment. [Fixture protocol](docs/fixtures.md) explains the synthetic contract and current limitations.
 
-No license has been selected yet.
+See the [bounded Discord pilot](docs/discord-pilot.md) for the opt-in, fixed-response trial. No license has been selected yet.
