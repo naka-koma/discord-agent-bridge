@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+dist/
+coverage/
+.dev.vars*
+.env*
+!.env.example
+!.dev.vars.example
+*.log
+.claude/settings.local.json
